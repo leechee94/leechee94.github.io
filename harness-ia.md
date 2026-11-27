@@ -100,7 +100,9 @@ L'agent n'a pas accès à la base. Il écrit, j'exécute et je vérifie.
 <a id="resultats"></a>
 ## 3. Résultats
 
-Un exemple : les encaissements. J'ai décrit les règles de calcul pour un produit. Pour le produit suivant, l'agent a repris la même logique presque sans effort et les montants concordaient en grande partie.
+Une extraction de données demandée par un métier me prend aujourd'hui de 5 minutes à une demi-journée au plus.
+
+Un autre exemple : les encaissements. J'ai décrit les règles de calcul pour un produit. Pour le produit suivant, l'agent a repris la même logique presque sans effort et les montants concordaient en grande partie.
 
 Avec ce harness, j'ai reconstruit les fichiers mensuels que la DSI envoie aux assureurs : contrats, encaissements et prestations, pour 7 produits. Pour les valider, j'ai comparé ma version et celle de la DSI ligne par ligne, soit environ 350 000 lignes. À chaque fois que les deux versions donnaient une valeur différente, j'ai vérifié dans la source laquelle avait raison.
 
