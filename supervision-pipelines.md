@@ -6,9 +6,9 @@ title: Un tableau de bord serverless pour surveiller un pipeline
 
 Chaque jour, je dois vérifier des jobs AWS Glue, des tasks Snowflake, des extractions et des contrôles. Pour tout voir au même endroit, j'ai construit un tableau de bord avec AWS Lambda et S3, sans serveur à maintenir.
 
-Voici une reproduction avec des données fictives. Les cases du calendrier sont cliquables, et on peut commenter un incident ou le marquer comme résolu. [Ouvrir en plein écran](demo-supervision.html)
+Voici une reproduction avec des données fictives. Les cases du calendrier sont cliquables, et on peut commenter un incident ou le marquer comme résolu.
 
-<iframe src="demo-supervision.html" title="Démo du tableau de bord de supervision" loading="lazy" style="width:100%;height:900px;border:1px solid #8b949e;border-radius:8px;"></iframe>
+<a href="demo-supervision.html" style="display:inline-block;padding:8px 16px;background:#1f6feb;color:#fff;border-radius:6px;text-decoration:none;font-weight:600;">Ouvrir la démo</a>
 
 **Sommaire**
 
