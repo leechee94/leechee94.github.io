@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Démo : suivi des anomalies</title>
+<style>
+:root{--bg:#f6f5f2;--surface:#fff;--fg:#1d1f24;--muted:#5d6270;--line:#dcdcd6;--accent:#2f5d8a;--ok:#2e7d4f;--warn:#9a6400;--open:#a33a2b;--code-bg:#eeeeea;--hl-kw:#8a3fa0;--hl-str:#2e7d4f;--hl-num:#9a6400;--hl-com:#7a808c;--hl-fn:#2f5d8a;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#17191e;--surface:#1f2228;--fg:#e8e9ec;--muted:#9da3af;--line:#34383f;--accent:#8fb8e0;--ok:#6fc394;--warn:#e0b35a;--open:#ef8a7a;--code-bg:#14161a;--hl-kw:#c79be0;--hl-str:#8fd1a6;--hl-num:#e0b35a;--hl-com:#8a909c;--hl-fn:#8fb8e0}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:14px}
+.banner{background:var(--code-bg);border:1px dashed var(--line);border-radius:8px;padding:6px 12px;font-size:12px;color:var(--muted)}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 10px}h3{font-size:15px;margin:0}
+header p,.hint,.note{margin:0;color:var(--muted);font-size:13px}
+.roles{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.roles button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;cursor:pointer}
+.roles button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:inherit;font-weight:600;padding:9px 12px;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;white-space:nowrap}
+th[data-act]{cursor:pointer;user-select:none}th[data-act]:hover{color:var(--accent)}
+tr:last-child td{border-bottom:0}
+td.id a,a.lnk{color:var(--accent);font-weight:600;text-decoration:none}
+td.id,td.dt{white-space:nowrap}
+.status{font-weight:600;white-space:nowrap}.status.ok{color:var(--ok)}.status.open{color:var(--open)}.status.warn{color:var(--warn)}.status.test{color:var(--accent)}.status.mute{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;gap:10px}
+.card p{margin:0}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+.meta{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+pre{background:var(--code-bg);border-radius:6px;padding:9px 11px;overflow-x:auto;font:12px/1.5 ui-monospace,Consolas,monospace;margin:0;white-space:pre}
+.k{color:var(--hl-kw);font-weight:600}.s{color:var(--hl-str)}.n{color:var(--hl-num)}.c{color:var(--hl-com);font-style:italic}.f{color:var(--hl-fn)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-size:13px;color:var(--surface);background:var(--accent);border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
+.btn.ghost{color:var(--accent);background:none;border:1px solid var(--line)}
+.tools{margin:10px 0 0}
+.filters{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.filters .btn{padding:4px 10px;font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 10px;border:1px solid var(--accent);border-radius:999px;font-size:12px;color:var(--accent)}
+.chip button{appearance:none;border:0;background:none;color:inherit;cursor:pointer;font:inherit;padding:2px 6px}
+.pop{position:fixed;z-index:60;min-width:150px;max-height:60vh;overflow-y:auto;display:grid;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.pop[hidden]{display:none}
+.pop button{appearance:none;border:0;background:none;font:inherit;font-size:13px;color:var(--fg);text-align:left;padding:6px 10px;border-radius:6px;cursor:pointer}
+.pop button:hover{background:var(--code-bg)}.pop button[aria-pressed="true"]{color:var(--accent);font-weight:600}
+.editor{display:grid;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.editor label{display:grid;gap:4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.editor input,.editor select,.editor textarea,.cform textarea{font:inherit;font-size:14px;text-transform:none;letter-spacing:0;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;max-width:100%}
+.editor textarea,.cform textarea{min-height:70px;resize:vertical;width:100%}
+.editor textarea.mono{font:12px/1.5 ui-monospace,Consolas,monospace;min-height:110px}
+.editor select{justify-self:start}
+.guide{font-size:13px;color:var(--muted);background:var(--code-bg);border-radius:6px;padding:10px 14px;text-transform:none;letter-spacing:0}
+.guide ol{margin:6px 0 0;padding-left:20px}.guide .warn{color:var(--warn);margin:8px 0 0}
+.com{border-left:3px solid var(--line);padding-left:10px;display:grid;gap:2px}
+.cform{display:grid;gap:8px}
+ul.plain{margin:0;padding-left:18px}
+@media (max-width:640px){body{padding:10px}h1{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">Démo avec des données fictives. Rien n'est enregistré : la page revient à son état initial quand on la recharge.</div>
+  <header>
+    <div>
+      <h1>Suivi des anomalies, zone Argent</h1>
+      <p>Tableau de bord partagé entre data analysts et data engineers</p>
+    </div>
+    <div class="roles" role="group" aria-label="Voir en tant que">
+      <span>Voir en tant que</span>
+      <button type="button" data-act="role" data-v="analyst" aria-pressed="true">Data analyst</button>
+      <button type="button" data-act="role" data-v="engineer" aria-pressed="false">Data engineer</button>
+    </div>
+  </header>
+  <p class="hint" id="hint"></p>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <div id="changes"></div>
+  <main id="main"></main>
+</div>
+<div id="pop" class="pop" hidden></div>
+<script>
+(function(){
+'use strict';
+var STATUTS=['Ouvert','En analyse','En dev','En test','Clôturé','Rejeté'];
+var METIER=['','OK','KO'];
+var ROLE={analyst:'Data analyst',engineer:'Data engineer'};
+var HINT={analyst:'Vous signalez les anomalies et validez les corrections avec un statut OK ou KO. Le statut et les versions sont réservés au data engineer.',engineer:'Vous traitez les anomalies : statut, version corrigée, commentaires. Les data analysts les ont signalées avec leur requête.'};
+var TABS=[['model','Modèle'],['source','Source'],['detail','Détails'],['rapports','Rapports'],['versions','Versions'],['guide','Guide']];
+var TODAY=new Date().toISOString().slice(0,10);
+var state={tab:'model',role:'analyst',focus:'',edit:'',pop:'',hideClos:false,seen:false,filt:{statut:'',metier:'',vd:'',vc:''}};
+var VERSIONS=[
+ {v:'0.1.0',d:'2026-03-02',c:'Première version du modèle'},
+ {v:'0.1.1',d:'2026-03-16',c:'ERR-001, ERR-002'},
+ {v:'0.1.2',d:'2026-03-30',c:'ERR-003'},
+ {v:'0.1.3',d:'en préparation',c:'ERR-004'}
+];
+function H(d,a,b,w){return {d:d,t:'Statut : '+a+' → '+b,w:w};}
+var A1='Data analyst 1',A2='Data analyst 2',DE='Data engineer';
+var errors=[
+{id:'ERR-001',type:'model',titre:'Dernière version seule conservée dans sat_cotisation',statut:'Clôturé',metier:'OK',vd:'0.1.0',vc:'0.1.1',ouv:'2026-03-03',clo:'2026-03-16',impact:'Historique des cotisations perdu',produit:'Produit A',by:A1,
+ desc:'Quand une cotisation change, la table ne garde que la version la plus récente. Les versions précédentes disparaissent.',
+ code:"SELECT numero_contrat, COUNT(*) AS nb_versions\nFROM sat_cotisation\nGROUP BY numero_contrat\nHAVING COUNT(*) = 1\nORDER BY numero_contrat;",
+ res:"numero_contrat | nb_versions\nCTR-0007       | 1\nCTR-0012       | 1\nCTR-0031       | 1\n\nAttendu : au moins 2 versions, ces contrats ont changé de cotisation.",
+ corr:'La procédure de chargement insère maintenant une nouvelle version au lieu de remplacer la ligne.',
+ hist:[H('2026-03-03','—','Ouvert',A1),H('2026-03-05','Ouvert','En dev',DE),H('2026-03-12','En dev','En test',DE),H('2026-03-16','En test','Clôturé',DE)],
+ com:[{w:DE,d:'2026-03-05',t:'Reproduit sur 31 contrats. Je regarde la procédure de chargement.'},{w:A1,d:'2026-03-16',t:'Vérifié sur mes trois contrats : les versions sont là.'}]},
+{id:'ERR-002',type:'model',titre:'Première version absente dans sat_avenant',statut:'Clôturé',metier:'OK',vd:'0.1.0',vc:'0.1.1',ouv:'2026-03-04',clo:'2026-03-16',impact:'Date d\'effet des avenants fausse',produit:'Produit B',by:A2,
+ desc:'La première version d\'un avenant n\'est pas chargée, seule la deuxième apparaît.',
+ code:"SELECT a.numero_avenant, MIN(s.date_debut) AS premiere_date\nFROM hub_avenant a\nJOIN sat_avenant s ON s.hub_avenant_fk = a.hub_avenant_pk\nGROUP BY a.numero_avenant\nHAVING MIN(s.date_debut) > '2026-01-01';",
+ res:"numero_avenant | premiere_date\nAVN-0102       | 2026-02-14\nAVN-0145       | 2026-02-20\n\nAttendu : la date de création du contrat, en janvier.",
+ hist:[H('2026-03-04','—','Ouvert',A2),H('2026-03-06','Ouvert','En dev',DE),H('2026-03-16','En dev','Clôturé',DE)],com:[]},
+{id:'ERR-003',type:'model',titre:'Changement de distributeur non historisé dans lnk_contrat_distributeur',statut:'Clôturé',metier:'OK',vd:'0.1.1',vc:'0.1.2',ouv:'2026-03-18',clo:'2026-03-30',impact:'Impossible de savoir quand un contrat a changé de distributeur',produit:'Tous',by:A1,
+ desc:'Le lien est remplacé quand le distributeur change. Aucune date de fin n\'est conservée.',
+ code:"SELECT hub_contrat_fk, COUNT(*) AS nb_liens\nFROM lnk_contrat_distributeur\nGROUP BY hub_contrat_fk\nHAVING COUNT(*) > 1;",
+ res:"(aucune ligne)\n\nAttendu : une ligne par distributeur successif.",
+ hist:[H('2026-03-18','—','Ouvert',A1),H('2026-03-20','Ouvert','En dev',DE),H('2026-03-30','En dev','Clôturé',DE)],com:[]},
+{id:'ERR-004',type:'model',titre:'Bénéficiaire supprimé qui réapparaît dans lnk_contrat_beneficiaire',statut:'En test',metier:'',vd:'0.1.2',vc:'0.1.3',ouv:'2026-03-31',clo:'',impact:'Bénéficiaires en trop dans les fichiers livrés',produit:'Produit A',by:A2,
+ desc:'Un bénéficiaire retiré dans la source revient dans le lien au chargement suivant.',
+ code:"SELECT l.hub_contrat_fk, l.hub_beneficiaire_fk\nFROM lnk_contrat_beneficiaire l\nWHERE l.date_fin IS NULL\n  AND l.hub_beneficiaire_fk IN (SELECT id FROM src_beneficiaire_supprime);",
+ res:"hub_contrat_fk | hub_beneficiaire_fk\n1042           | 88\n1077           | 91\n\nAttendu : aucune ligne.",
+ hist:[H('2026-03-31','—','Ouvert',A2),H('2026-04-03','Ouvert','En dev',DE),H('2026-04-10','En dev','En test',DE)],
+ com:[{w:DE,d:'2026-04-10',t:'Correction en test. Pouvez-vous relancer votre requête et mettre OK ou KO ?'}]},
+{id:'ERR-005',type:'model',titre:'Un contrat de hub_contrat est absent de la source',statut:'En analyse',metier:'KO',vd:'0.1.2',vc:'',ouv:'2026-04-02',clo:'',impact:'Un contrat compté en trop',produit:'Produit C',by:A1,
+ desc:'Le contrat CTR-0555 existe dans le modèle mais pas dans la table source du jour.',
+ code:"SELECT h.numero_contrat\nFROM hub_contrat h\nLEFT JOIN src_contrat s ON s.numero_contrat = h.numero_contrat\nWHERE s.numero_contrat IS NULL;",
+ res:"numero_contrat\nCTR-0555\n\nAttendu : aucune ligne.",
+ hist:[H('2026-04-02','—','Ouvert',A1),H('2026-04-07','Ouvert','En analyse',DE)],
+ com:[{w:DE,d:'2026-04-07',t:'Je regarde si le contrat a été supprimé dans la source le jour du chargement.'}]},
+{id:'ERR-006',type:'model',titre:'Montant en double sur une échéance',statut:'Rejeté',metier:'',vd:'0.1.2',vc:'',ouv:'2026-04-02',clo:'2026-04-06',impact:'Montant doublé pour une échéance',produit:'Produit B',by:A2,motif:'Doublon présent dans la source, voir SRC-002',
+ desc:'Une échéance apparaît deux fois avec le même montant.',code:"",res:"",
+ hist:[H('2026-04-02','—','Ouvert',A2),H('2026-04-06','Ouvert','Rejeté',DE)],
+ com:[{w:DE,d:'2026-04-06',t:'Le doublon est déjà dans la source. Anomalie suivie dans SRC-002.'}]},
+{id:'ERR-007',type:'model',titre:'Code agence vide sur certains contrats',statut:'Ouvert',metier:'',vd:'0.1.2',vc:'',ouv:'2026-04-14',clo:'',impact:'Contrats sans agence dans les fichiers livrés',produit:'Produit A',by:A1,
+ desc:'Le code agence est vide pour certains contrats récents.',
+ code:"SELECT COUNT(*) AS nb\nFROM sat_contrat\nWHERE code_agence IS NULL\n  AND date_creation >= '2026-03-01';",
+ res:"nb\n27",hist:[H('2026-04-14','—','Ouvert',A1)],com:[]},
+{id:'SRC-001',type:'source',titre:'Contrats sans bénéficiaire',statut:'Ouvert',zone:'contrat',impact:'Environ 1 200 lignes',by:DE,desc:'Des contrats actifs n\'ont aucun bénéficiaire dans la source.',hist:[],com:[]},
+{id:'SRC-002',type:'source',titre:'Échéances en double',statut:'Ouvert',zone:'échéance',impact:'Montants doublés',by:DE,desc:'Certaines échéances existent deux fois dans la source.',hist:[],com:[]},
+{id:'SRC-003',type:'source',titre:'Contrats sans date d\'effet',statut:'Ouvert',zone:'contrat',impact:'Dates impossibles à calculer',by:DE,desc:'La date d\'effet est vide pour une partie des contrats.',hist:[],com:[]}
+];
+var CHANGES=[
+ ['ERR-007','Nouvelle anomalie : Code agence vide sur certains contrats'],
+ ['ERR-004','Statut : En dev → En test (Data engineer)'],
+ ['ERR-005','Commentaire du data engineer : « Je regarde si le contrat a été supprimé… »']
+];
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function byId(id){for(var i=0;i<errors.length;i++){if(errors[i].id===id)return errors[i];}return null;}
+function stCls(s){return s==='Ouvert'||s==='KO'?'open':s==='Clôturé'||s==='OK'?'ok':s==='En test'?'test':s==='Rejeté'?'mute':'warn';}
+function badge(v){return '<td class="status '+(v?stCls(v):'mute')+'">'+(v?esc(v):'—')+'</td>';}
+function opts(list,val){return list.map(function(o){return '<option value="'+esc(o)+'"'+(o===val?' selected':'')+'>'+(esc(o)||'—')+'</option>';}).join('');}
+function field(l,c){return '<label>'+l+c+'</label>';}
+function hl(src){
+ var re=/(--[^\n]*)|('(?:[^']|'')*')|\b(\d+(?:\.\d+)?)\b|\b(SELECT|FROM|WHERE|GROUP|ORDER|BY|HAVING|JOIN|LEFT|ON|AND|OR|NOT|IN|IS|NULL|AS|DISTINCT|INSERT|INTO)\b|\b(COUNT|MIN|MAX|SUM)\b/gi;
+ return esc(src).replace(re,function(m,c,s,n,k,f){
+  return c?'<span class="c">'+c+'</span>':s?'<span class="s">'+s+'</span>':n?'<span class="n">'+n+'</span>':k?'<span class="k">'+k+'</span>':'<span class="f">'+f+'</span>';});
+}
+function passFilt(e){
+ var f=state.filt;
+ if(state.hideClos&&(e.statut==='Clôturé'||e.statut==='Rejeté'))return false;
+ if(f.statut&&e.statut!==f.statut)return false;
+ if(f.metier&&(f.metier==='__vide__'?e.metier:e.metier!==f.metier))return false;
+ if(f.vd&&e.vd!==f.vd)return false;
+ if(f.vc&&(f.vc==='__vide__'?e.vc:e.vc!==f.vc))return false;
+ return true;
+}
+var FL={statut:'Statut',metier:'Statut data analyst',vd:'Version découverte',vc:'Version corrigée'};
+function filtOptions(k){
+ var v=VERSIONS.map(function(x){return [x.v,x.v];});
+ if(k==='statut')return STATUTS.map(function(s){return [s,s];});
+ if(k==='metier')return [['OK','OK'],['KO','KO'],['__vide__','Vide']];
+ return k==='vd'?v:v.concat([['__vide__','Vide']]);
+}
+function th(k){return '<th data-act="filt" data-v="'+k+'" tabindex="0">'+FL[k]+' ▾</th>';}
+function filtersHTML(total,shown){
+ var chips=Object.keys(state.filt).filter(function(k){return state.filt[k];}).map(function(k){
+  var val=state.filt[k]==='__vide__'?'Vide':state.filt[k];
+  return '<span class="chip">'+FL[k]+' : '+esc(val)+'<button type="button" data-act="fclear" data-v="'+k+'" aria-label="Retirer le filtre">×</button></span>';}).join('');
+ return '<div class="filters"><button class="btn ghost" type="button" data-act="hideclos">'+(state.hideClos?'Afficher les clôturés':'Masquer les clôturés')+'</button><button class="btn ghost" type="button" data-act="freset">Réinitialiser</button>'+chips+'<span class="note">'+shown+' / '+total+'</span></div>';
+}
+function modelView(){
+ var list=errors.filter(function(e){return e.type==='model';}),shown=list.filter(passFilt);
+ var rows=shown.map(function(e){return '<tr><td class="id"><a href="#" data-act="open" data-v="'+e.id+'">'+e.id+'</a></td><td>'+esc(e.titre)+'</td>'+badge(e.statut)+badge(e.metier)+'<td>'+esc(e.vd)+'</td><td>'+esc(e.vc)+'</td><td class="dt">'+esc(e.ouv)+'</td><td class="dt">'+esc(e.clo)+'</td></tr>';}).join('');
+ return '<h2>Anomalies du modèle</h2>'+filtersHTML(list.length,shown.length)+'<div class="table-wrap"><table><thead><tr><th>ID</th><th>Titre</th>'+th('statut')+th('metier')+th('vd')+th('vc')+'<th>Ouverture</th><th>Clôture</th></tr></thead><tbody>'+(rows||'<tr><td colspan="8" class="note">Aucune anomalie ne correspond aux filtres.</td></tr>')+'</tbody></table></div><p class="tools"><button class="btn" type="button" data-act="new">+ Nouvelle anomalie</button></p>';
+}
+function sourceView(){
+ var rows=errors.filter(function(e){return e.type==='source';}).map(function(e){return '<tr><td class="id"><a href="#" data-act="open" data-v="'+e.id+'">'+e.id+'</a></td><td>'+esc(e.titre)+'</td>'+badge(e.statut)+'<td>'+esc(e.zone)+'</td><td>'+esc(e.impact)+'</td></tr>';}).join('');
+ return '<h2>Anomalies de la source</h2><p class="note" style="margin-bottom:10px">Ces anomalies viennent du système source. Elles ne se corrigent pas dans le modèle.</p><div class="table-wrap"><table><thead><tr><th>ID</th><th>Titre</th><th>Statut</th><th>Zone</th><th>Impact</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+function formHTML(e){
+ var n=!e,eng=state.role==='engineer';
+ e=e||{titre:'',impact:'',produit:'',code:'',res:'',metier:'',statut:'Ouvert',vc:'',clo:'',motif:''};
+ var guide=n?'<div class="guide"><strong>Comment signaler une anomalie</strong><ol><li>Titre : un résumé court.</li><li>Impact : la conséquence pour le métier.</li><li>Requête SQL qui reproduit le problème.</li><li>Résultat de la requête, et résultat attendu.</li></ol><p class="warn">Ne copiez jamais de données personnelles, bancaires ou de santé : masquez les identifiants.</p></div>':'';
+ var engF=(!n&&eng)?field('Statut','<select name="statut">'+opts(STATUTS,e.statut)+'</select>')+field('Version corrigée','<select name="vc">'+opts([''].concat(VERSIONS.map(function(x){return x.v;})),e.vc)+'</select>')+field('Date de clôture','<input type="date" name="clo" value="'+esc(e.clo)+'">')+field('Motif de rejet','<input name="motif" value="'+esc(e.motif)+'">'):'';
+ return '<form class="editor" data-form="'+(n?'new':'edit')+'" data-id="'+esc(e.id||'')+'"><h3>'+(n?'Nouvelle anomalie':'Modifier '+esc(e.id))+'</h3>'+guide+
+  field('Titre','<input name="titre" required value="'+esc(e.titre)+'">')+field('Impact','<input name="impact" value="'+esc(e.impact)+'">')+field('Produit concerné','<input name="produit" value="'+esc(e.produit)+'">')+
+  field('Requête SQL qui reproduit le problème','<textarea name="code" class="mono">'+esc(e.code)+'</textarea>')+field('Résultat et résultat attendu','<textarea name="res" class="mono">'+esc(e.res)+'</textarea>')+
+  (n?'':field('Statut data analyst','<select name="metier">'+opts(METIER,e.metier)+'</select>'))+engF+
+  '<div class="actions"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-act="cancel">Annuler</button></div></form>';
+}
+function cardHTML(e){
+ var meta='<span class="status '+stCls(e.statut)+'">'+esc(e.statut)+'</span>';
+ if(e.type==='model'){
+  [['Statut data analyst',e.metier],['Version découverte',e.vd],['Version corrigée',e.vc],['Ouverture',e.ouv],['Clôture',e.clo],['Motif de rejet',e.motif],['Produit',e.produit]].forEach(function(p){if(p[1])meta+='<span>'+p[0]+' : '+esc(p[1])+'</span>';});
+ } else {meta+='<span>Zone : '+esc(e.zone)+'</span>';}
+ meta+='<span>Créé par : '+esc(e.by)+'</span>';
+ if(e.impact)meta+='<span>Impact : '+esc(e.impact)+'</span>';
+ var h='<article class="card"><h3>'+e.id+' : '+esc(e.titre)+'</h3><div class="meta">'+meta+'</div>';
+ if(e.hist&&e.hist.length)h+='<div><div class="label">Historique des statuts</div>'+e.hist.map(function(x){return '<div class="note">'+esc(x.d)+' : '+esc(x.t)+' : '+esc(x.w)+'</div>';}).join('')+'</div>';
+ h+='<p>'+esc(e.desc)+'</p>';
+ if(e.code)h+='<div><div class="label">Requête du problème</div><pre>'+hl(e.code)+'</pre></div>';
+ if(e.res)h+='<div><div class="label">Résultat</div><pre>'+esc(e.res)+'</pre></div>';
+ if(e.corr)h+='<div><div class="label">Correction</div><p>'+esc(e.corr)+'</p></div>';
+ h+='<div><div class="label">Commentaires</div>'+(e.com.length?e.com.map(function(c){return '<div class="com"><span class="note">'+esc(c.w)+' · '+esc(c.d)+'</span><span>'+esc(c.t)+'</span></div>';}).join(''):'<p class="note">Aucun commentaire.</p>')+'</div>';
+ h+='<form class="cform" data-form="comment" data-id="'+e.id+'"><textarea name="txt" placeholder="Votre commentaire (en tant que '+ROLE[state.role].toLowerCase()+')"></textarea><div class="actions"><button class="btn" type="submit">Ajouter le commentaire</button>'+(e.type==='model'?'<button class="btn ghost" type="button" data-act="edit" data-v="'+e.id+'">Modifier</button>':'')+'</div></form></article>';
+ return h;
+}
+function detailView(){
+ var host=state.edit==='new'?formHTML(null):state.edit?formHTML(byId(state.edit)):'';
+ var list=state.focus?errors.filter(function(e){return e.id===state.focus;}):errors;
+ return '<h2>Détails</h2><p class="note" style="margin-bottom:10px"><a class="lnk" href="#" data-act="all">Tous les détails</a></p>'+host+'<div style="display:grid;gap:14px">'+list.map(cardHTML).join('')+'</div>';
+}
+function rapportsView(){
+ return '<h2>Rapports de recette</h2><p class="note" style="margin-bottom:10px">Les data analysts publient ici leurs rapports de recette.</p><article class="card"><h3>Rapport de recette, contrats, mois fictif</h3><div class="meta"><span>Publié par '+A2+'</span><span>2026-04-10</span><span>Chiffres fictifs</span></div><div class="table-wrap"><table><thead><tr><th>Produit</th><th>Contrats comparés</th><th>Écarts</th><th>Causes établies</th></tr></thead><tbody><tr><td>Produit A</td><td>1 840</td><td>52</td><td>52</td></tr><tr><td>Produit B</td><td>2 310</td><td>96</td><td>90</td></tr><tr><td>Produit C</td><td>640</td><td>8</td><td>8</td></tr></tbody></table></div></article>';
+}
+function versionsView(){
+ return '<h2>Versions du modèle</h2><div class="table-wrap"><table><thead><tr><th>Version</th><th>Date</th><th>Changements</th></tr></thead><tbody>'+VERSIONS.map(function(v){return '<tr><td><strong>'+v.v+'</strong></td><td>'+esc(v.d)+'</td><td>'+esc(v.c)+'</td></tr>';}).join('')+'</tbody></table></div>';
+}
+function guideView(){
+ return '<h2>Guide</h2><div class="card"><div><div class="label">Data analyst</div><ol class="plain"><li>Onglet Modèle, bouton « Nouvelle anomalie ».</li><li>Un titre court, l\'impact, la requête SQL qui reproduit le problème, son résultat et le résultat attendu.</li><li>Masquer les identifiants : aucune donnée personnelle, bancaire ou de santé.</li><li>Quand la correction est en test, relancer la requête et mettre OK ou KO.</li></ol></div><div><div class="label">Data engineer</div><ol class="plain"><li>Ouvrir la fiche et rejouer la requête.</li><li>Changer le statut et indiquer la version où l\'anomalie est corrigée.</li><li>Commenter pour demander une précision ou annoncer la correction.</li><li>Ajouter la version dans l\'onglet Versions.</li></ol></div><p class="note">Utilisez le bouton « Voir en tant que » pour voir ce que chaque rôle peut faire.</p></div>';
+}
+function changesHTML(){
+ if(state.seen)return '';
+ return '<div class="card"><h3>Depuis votre dernier passage (2026-04-13 09:00)</h3><ul class="plain">'+CHANGES.map(function(c){return '<li><a class="lnk" href="#" data-act="open" data-v="'+c[0]+'">'+c[0]+'</a> : '+esc(c[1])+'</li>';}).join('')+'</ul><div class="actions"><button class="btn ghost" type="button" data-act="seen">Marquer comme vu</button></div></div>';
+}
+function render(){
+ $('tabs').innerHTML=TABS.map(function(t){return '<button class="tab" type="button" role="tab" data-act="tab" data-v="'+t[0]+'" aria-selected="'+(state.tab===t[0])+'">'+t[1]+'</button>';}).join('');
+ $('changes').innerHTML=changesHTML();
+ var v={model:modelView,source:sourceView,detail:detailView,rapports:rapportsView,versions:versionsView,guide:guideView}[state.tab];
+ $('main').innerHTML=v();
+ $('hint').textContent=HINT[state.role];
+ document.querySelectorAll('.roles button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.role===state.role||b.dataset.v===state.role));});
+}
+function closePop(){state.pop='';$('pop').hidden=true;}
+function openPop(t){
+ var k=t.dataset.v;
+ if(state.pop===k){closePop();return;}
+ state.pop=k;
+ var pop=$('pop');
+ pop.innerHTML=[['','Tous']].concat(filtOptions(k)).map(function(o){return '<button type="button" data-act="fset" data-k="'+k+'" data-v="'+esc(o[0])+'" aria-pressed="'+(state.filt[k]===o[0])+'">'+esc(o[1])+'</button>';}).join('');
+ var r=t.getBoundingClientRect();
+ pop.style.top=(r.bottom+4)+'px';
+ pop.style.left=Math.max(8,Math.min(r.left,window.innerWidth-190))+'px';
+ pop.hidden=false;
+}
+document.addEventListener('click',function(ev){
+ var t=ev.target.closest('[data-act]');
+ if(!t){closePop();return;}
+ var a=t.dataset.act,v=t.dataset.v;
+ if(a==='filt'){ev.stopPropagation();openPop(t);return;}
+ if(a==='fset'){state.filt[t.dataset.k]=v;closePop();render();return;}
+ closePop();
+ if(a==='tab'){state.tab=v;state.focus='';state.edit='';}
+ else if(a==='role'){state.role=v;state.edit='';}
+ else if(a==='open'){ev.preventDefault();state.tab='detail';state.focus=v;state.edit='';}
+ else if(a==='all'){ev.preventDefault();state.focus='';state.edit='';}
+ else if(a==='fclear'){state.filt[v]='';}
+ else if(a==='freset'){state.filt={statut:'',metier:'',vd:'',vc:''};state.hideClos=false;}
+ else if(a==='hideclos'){state.hideClos=!state.hideClos;}
+ else if(a==='seen'){state.seen=true;}
+ else if(a==='new'){state.tab='detail';state.focus='';state.edit='new';}
+ else if(a==='edit'){state.tab='detail';state.focus=v;state.edit=v;}
+ else if(a==='cancel'){state.edit='';}
+ render();
+ if(a==='new'||a==='edit'||a==='open')window.scrollTo(0,0);
+});
+document.addEventListener('submit',function(ev){
+ ev.preventDefault();
+ var f=ev.target,kind=f.dataset.form,d=new FormData(f),e;
+ var g=function(k){return String(d.get(k)||'').trim();};
+ if(kind==='comment'){
+  e=byId(f.dataset.id);
+  if(g('txt'))e.com.push({w:ROLE[state.role],d:TODAY,t:g('txt')});
+ } else if(kind==='new'){
+  var max=0;errors.forEach(function(x){if(x.type==='model')max=Math.max(max,parseInt(x.id.slice(4),10));});
+  e={id:'ERR-'+('00'+(max+1)).slice(-3),type:'model',titre:g('titre'),statut:'Ouvert',metier:'',vd:VERSIONS[VERSIONS.length-2].v,vc:'',ouv:TODAY,clo:'',impact:g('impact'),produit:g('produit'),by:ROLE[state.role],desc:'',code:g('code'),res:g('res'),hist:[H(TODAY,'—','Ouvert',ROLE[state.role])],com:[]};
+  errors.splice(errors.filter(function(x){return x.type==='model';}).length,0,e);
+  state.focus=e.id;state.edit='';
+ } else {
+  e=byId(f.dataset.id);
+  e.titre=g('titre');e.impact=g('impact');e.produit=g('produit');e.code=g('code');e.res=g('res');
+  if(g('metier')!==e.metier){e.hist.push({d:TODAY,t:'Statut data analyst : '+(e.metier||'—')+' → '+(g('metier')||'—'),w:ROLE[state.role]});e.metier=g('metier');}
+  if(state.role==='engineer'){
+   if(g('statut')&&g('statut')!==e.statut){e.hist.push(H(TODAY,e.statut,g('statut'),ROLE[state.role]));e.statut=g('statut');}
+   e.vc=g('vc');e.clo=g('clo');e.motif=g('motif');
+   if(e.statut==='Clôturé'&&!e.clo)e.clo=TODAY;
+  }
+  state.edit='';
+ }
+ render();
+});
+render();
+})();
+</script>
+</body>
+</html>

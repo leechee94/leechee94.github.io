@@ -9,3 +9,7 @@ Data Engineer · Snowflake · AWS · Data Vault · IA appliquée
 ## Articles
 
 - [Rendre un agent IA fiable sur un SI legacy](harness-ia.html)
+- [Calculer une profondeur sur plus d'un milliard de lignes](cte-recursif-vs-boucle.html)
+- [Fuseaux horaires : pourquoi des données disparaissaient](fuseaux-horaires.html)
+- [Un tableau de bord serverless pour surveiller un pipeline](supervision-pipelines.html)
+- [Un tableau de bord partagé entre data analysts et data engineers](recette-data-vault.html)
