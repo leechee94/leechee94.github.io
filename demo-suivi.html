@@ -10,6 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{max-width:1100px;margin:0 auto;display:grid;gap:14px}
+.back{justify-self:start;display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--accent);text-decoration:none;font-size:13px;font-weight:600}
 .banner{background:var(--code-bg);border:1px dashed var(--line);border-radius:8px;padding:6px 12px;font-size:12px;color:var(--muted)}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 10px}h3{font-size:15px;margin:0}
@@ -63,6 +64,7 @@ ul.plain{margin:0;padding-left:18px}
 </head>
 <body>
 <div class="wrap">
+  <a class="back" href="recette-data-vault.html">← Retour à l'article</a>
   <div class="banner">Démo avec des données fictives. Rien n'est enregistré : la page revient à son état initial quand on la recharge.</div>
   <header>
     <div>

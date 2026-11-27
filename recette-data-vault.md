@@ -6,9 +6,9 @@ title: Un tableau de bord partagé entre data analysts et data engineers
 
 Pour valider la zone Argent, les data analysts testent le modèle avec leurs propres requêtes. Quand ils trouvent une anomalie, il faut savoir quelle requête la montre, qui la traite et dans quelle version elle est corrigée. J'ai construit un tableau de bord où les data analysts et les data engineers échangent directement.
 
-Voici une reproduction avec des données fictives. Le bouton « Voir en tant que » permet de passer d'un rôle à l'autre. [Ouvrir en plein écran](demo-suivi.html)
+Voici une reproduction avec des données fictives. Le bouton « Voir en tant que » permet de passer d'un rôle à l'autre.
 
-<iframe src="demo-suivi.html" title="Démo du tableau de bord de suivi des anomalies" loading="lazy" style="width:100%;height:780px;border:1px solid #8b949e;border-radius:8px;"></iframe>
+<a href="demo-suivi.html" style="display:inline-block;padding:8px 16px;background:#1f6feb;color:#fff;border-radius:6px;text-decoration:none;font-weight:600;">Ouvrir la démo</a>
 
 **Sommaire**
 

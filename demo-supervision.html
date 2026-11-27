@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démo : tableau de bord AWS / Snowflake</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --text: #1c2430; --muted: #6a7685; --border: #dfe3e8;
+    --ok: #1f8a4c; --ok-bg: #e3f4ea; --err: #c0352b; --err-bg: #fbe5e3; --miss: #b7791f; --miss-bg: #fdf0d9;
+    --na: #aab2bd; --na-bg: transparent; --focus: #2b6cd4; color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12161c; --surface: #1b212a; --text: #e7ebf0; --muted: #93a0b0; --border: #2c3542;
+      --ok: #4cc27f; --ok-bg: #173325; --err: #ff7a70; --err-bg: #3a1c1a; --miss: #f0b95a; --miss-bg: #3a2d14;
+      --na: #5b6675; --focus: #6ea4ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 8px 24px; }
+  .banner { background: var(--surface); border: 1px dashed var(--border); border-radius: 8px; padding: 6px 12px; font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+  h1 { font-size: 20px; margin: 0 0 2px; } h2 { font-size: 15px; margin: 14px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .tabs { display: flex; gap: 8px; margin: 0 0 18px; flex-wrap: wrap; }
+  .tab { font: inherit; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 6px 18px; cursor: pointer; }
+  .tab[aria-selected="true"] { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
+  .tab .n { margin-left: 6px; }
+  .path { font-size: 12px; color: var(--muted); word-break: break-all; } .tn { font-weight: 600; word-break: break-all; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; padding: 3px 10px; border-radius: 99px; font-size: 13px; }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); } .badge.err { background: var(--err-bg); color: var(--err); } .badge.missing { background: var(--miss-bg); color: var(--miss); }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 12px; }
+  .nav #range { min-width: 200px; text-align: center; font-weight: 600; }
+  .navbtn { font: inherit; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 4px 14px; cursor: pointer; }
+  .navbtn:hover:not(:disabled) { border-color: var(--focus); } .navbtn:disabled { opacity: .35; cursor: default; }
+  .scroll { overflow-x: auto; padding: 3px 4px 4px 0; }
+  .grid { display: grid; grid-template-columns: max-content repeat(var(--n, 31), minmax(0, 1fr)); gap: 3px; align-items: center; min-width: 760px; }
+  .grid .name { font-size: 12px; font-weight: 600; padding-right: 10px; white-space: nowrap; }
+  .grid .hd { font-size: 11px; line-height: 1.25; color: var(--muted); text-align: center; } .grid .hd.we { opacity: .6; }
+  .grid .hd.today { color: var(--text); font-weight: 700; border-bottom: 2px solid var(--focus); }
+  .cell { position: relative; width: 100%; height: 34px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--na); font-size: 15px; line-height: 1; padding: 0; cursor: default; }
+  .cell.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); cursor: pointer; }
+  .cell.err { background: var(--err-bg); border-color: var(--err); color: var(--err); cursor: pointer; font-weight: 700; }
+  .cell.missing { background: var(--miss-bg); border-color: var(--miss); color: var(--miss); cursor: pointer; font-weight: 700; }
+  .cell.retried { border-bottom: 4px solid var(--err); } .cell.today { box-shadow: 0 0 0 2px var(--focus); }
+  .cell.sel { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .cell.fixed::after, .cell.noted::after { position: absolute; top: -5px; right: -5px; width: 13px; height: 13px; border-radius: 50%; background: var(--focus); color: #fff; font-size: 9px; line-height: 13px; }
+  .cell.fixed::after { content: '✓'; } .cell.noted::after { content: '•'; }
+  .ann textarea { width: 100%; min-height: 56px; font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
+  .ann .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; } .ann .c { margin-bottom: 4px; }
+  .ann select { font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .cell { width: 18px; height: 18px; font-size: 11px; cursor: default; }
+  #detail dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin: 10px 0 0; font-size: 14px; }
+  #detail dt { color: var(--muted); } #detail dd { margin: 0; }
+  pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 13px/1.4 ui-monospace, Consolas, monospace; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; } th { color: var(--muted); font-weight: 600; }
+  .tl { display: grid; grid-template-columns: 84px 16px 1fr; column-gap: 10px; }
+  .tl .tm { font: 13px ui-monospace, Consolas, monospace; padding-top: 9px; }
+  .tl .dc { display: flex; flex-direction: column; align-items: center; }
+  .tl .dt { width: 10px; height: 10px; border-radius: 50%; margin-top: 12px; } .tl .ln { flex: 1; width: 1px; background: var(--border); }
+  .tl .dt.sf { background: var(--focus); } .tl .dt.aw { background: var(--miss); }
+  .tl .gb { border-radius: 8px; padding: 9px 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.4; }
+  .tl .gb small { display: block; font-size: 12px; }
+  .tl .gb.sf { background: color-mix(in srgb, var(--focus) 12%, var(--surface)); color: var(--focus); }
+  .tl .gb.aw { background: color-mix(in srgb, var(--miss) 15%, var(--surface)); color: var(--miss); }
+  .clk { cursor: pointer; } .clk:hover td { background: var(--bg); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; } .dot.ok { background: var(--ok); } .dot.err { background: var(--err); } .dot.missing { background: var(--miss); } .dot.na { background: var(--border); }
+  .fit { display: inline-block; max-width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+  .tight { width: auto; } .tight th, .tight td { padding: 4px 12px; white-space: nowrap; font-size: 13px; border-bottom: 1px solid var(--border); }
+  .tight th { font-size: 12px; } .tight tr:last-child td { border-bottom: none; }
+  .tight.wrap td { white-space: normal; min-width: 120px; }
+  @media (max-width: 600px) { #detail dl { grid-template-columns: 1fr; } .tl { grid-template-columns: 70px 14px 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="banner">Démo avec des données fictives. Les commentaires et les résolutions ne sont pas enregistrés.</p>
+  <h1>Tableau de bord, AWS / Snowflake</h1>
+  <p class="sub" id="sub"></p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+
+  <div id="dash-parts">
+    <div class="fit" id="cards"></div>
+    <h2>Historique</h2>
+    <div class="panel">
+      <div class="nav"><button class="navbtn" id="prev" aria-label="Mois précédent">◀</button><span id="range"></span><button class="navbtn" id="next" aria-label="Mois suivant">▶</button></div>
+      <div class="scroll"><div class="grid" id="grid"></div></div>
+      <div class="legend">
+        <span><button class="cell ok" tabindex="-1" aria-hidden="true">✓</button> Réussie</span>
+        <span><button class="cell ok retried" tabindex="-1" aria-hidden="true">✓</button> Réussie après un échec</span>
+        <span><button class="cell err" tabindex="-1" aria-hidden="true">✕</button> Échec</span>
+        <span><button class="cell missing" tabindex="-1" aria-hidden="true">!</button> Attendue mais absente</span>
+        <span><button class="cell" tabindex="-1" aria-hidden="true">·</button> Non planifiée</span>
+      </div>
+    </div>
+    <h2>Détail</h2>
+    <div class="panel" id="detail"></div>
+    <h2>Derniers incidents (31 jours)</h2>
+    <div class="fit"><table class="tight" id="incidents"></table></div>
+    <div class="nav" id="incnav" style="margin:8px 0 0; justify-content: flex-start"></div>
+  </div>
+  <section id="other" hidden></section>
+</main>
+<script>
+(function () {
+'use strict';
+var NOW = new Date(), TODAY = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate()), DAYS_BACK = 45;
+var pad = function (n) { return String(n).padStart(2, '0'); };
+var ymd = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+var shift = function (d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; };
+var parseYmd = function (s) { var a = s.split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); };
+var fr = function (d) { return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); };
+var frTs = function (t) { var p = t.split('T'), a = p[0].split('-'); return a[2] + '/' + a[1] + '/' + a[0] + ' ' + p[1]; };
+var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+var SYMBOL = { ok: '✓', err: '✕', missing: '!', na: '·' };
+var LABEL = { ok: 'Réussie', err: 'Échec', missing: 'Attendue mais absente', na: 'Non planifiée' };
+var nm = function (n) { var a = n.split('.'); return { path: a.slice(0, -1).join('.'), task: a[a.length - 1] }; };
+var nameHtml = function (n) { var p = nm(n); return (p.path ? '<div class="path">' + esc(p.path) + '</div>' : '') + '<div class="tn">' + esc(p.task) + '</div>'; };
+var inlineName = function (n) { var p = nm(n); return (p.path ? '<span class="path">' + esc(p.path) + '</span> ' : '') + '<span class="tn">' + esc(p.task) + '</span>'; };
+var daily = function () { return true; }, firstOfMonth = function (d) { return d.getDate() === 1; };
+
+var SOURCES = {
+  aws: { title: 'aws', unit: 'Job', stepLabel: 'Étape', typeCol: 'Type', noRun: "Aucune exécution trouvée alors qu'une exécution était prévue.",
+    fields: function () { return '<dt>Durée</dt><dd>14 min</dd><dt>Tables traitées</dt><dd>38</dd>'; },
+    items: [
+      { name: 'extract_daily', plan: 'tous les jours 00:00 UTC', h: 2, due: daily },
+      { name: 'extract_ids_daily', plan: 'tous les jours 03:00 UTC', h: 5, due: daily },
+      { name: 'rapport_quotidien', plan: 'tous les jours 04:00 UTC', h: 6, due: daily }] },
+  sf: { title: 'sf', unit: 'Task', stepLabel: 'Procédure', typeCol: 'Schéma', noRun: "Aucune exécution trouvée alors qu'une exécution était prévue.",
+    fields: function () { return '<dt>Durée</dt><dd>3 min</dd><dt>Entrepôt</dt><dd>XS</dd>'; },
+    items: [
+      { name: 'ETL.TSK_ROOT', plan: 'tous les jours 06:30', h: 6.5, due: daily },
+      { name: 'ETL.TSK_SUPPRESSIONS', plan: 'tous les jours 06:30', h: 6.5, due: daily },
+      { name: 'EXT.TSK_EXTRACT_QUOTIDIEN', plan: 'tous les jours 06:30', h: 6.5, due: daily },
+      { name: 'EXT.TSK_EXTRACT_MENSUEL', plan: 'le 1er du mois 06:30', h: 6.5, due: firstOfMonth },
+      { name: 'ADMIN.TSK_CONTROLE', plan: 'tous les jours 08:00', h: 8, due: daily }] }
+};
+var E = function (step, msg) { return ['err', step, msg]; }, OK = ['ok'];
+var SCRIPT = {
+  'extract_daily|12': [E('Extraction', 'Connexion à la source interrompue (délai dépassé)'), OK],
+  'extract_daily|5': [E('Extraction', 'Connexion à la source impossible')],
+  'extract_ids_daily|20': [E('Écriture S3', 'Accès refusé au dossier de sortie'), OK],
+  'ETL.TSK_ROOT|9': [E('PROC_CHARGEMENT', 'Procédure interrompue : mémoire insuffisante'), OK],
+  'ETL.TSK_SUPPRESSIONS|3': 'missing',
+  'EXT.TSK_EXTRACT_QUOTIDIEN|0': [E('PROC_EXTRACT_QUOTIDIEN', 'Fichier de sortie introuvable dans le stage')]
+};
+function mk(k, h, m, st, step, msg) { return { time: k + 'T' + pad(h) + ':' + pad(m) + ':00', status: st, step: step || '', message: msg || '' }; }
+Object.keys(SOURCES).forEach(function (key) {
+  var S = SOURCES[key]; S.runs = {};
+  S.items.forEach(function (it) {
+    for (var off = DAYS_BACK; off >= 0; off--) {
+      var d = shift(TODAY, -off); if (!it.due(d)) continue;
+      var k = ymd(d), sc = SCRIPT[it.name + '|' + off];
+      if (sc === 'missing') continue;
+      var h = Math.floor(it.h), m = (Math.round((it.h - h) * 60) + off * 7) % 50;
+      S.runs[it.name + '|' + k] = sc ? sc.map(function (a, i) { return mk(k, h, m + i * 9, a[0] === 'ok' ? 'ok' : 'err', a[1], a[2]); }) : [mk(k, h, m, 'ok')];
+    }
+  });
+});
+var AUTEURS = ['Data engineer 1', 'Data engineer 2'], ANN = {};
+var annOf = function (n, d) { return ANN[n + '|' + d] || {}; };
+var fixedOf = function (n, d) { return !!annOf(n, d).resolved; };
+var src = 'aws', tab = 'aws', viewMonth = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), selected = null, incAll = [], incPage = 0, jEnv = 'Tous';
+var INC_N = 8;
+
+function firstDay(S, it) {
+  var p = it.name + '|', m = null;
+  Object.keys(S.runs).forEach(function (key) { if (key.indexOf(p) === 0) { var day = key.slice(p.length); if (m === null || day < m) m = day; } });
+  return m;
+}
+function runOf(S, it, d) {
+  var k = ymd(d);
+  if (d > TODAY) return { date: d, key: k, status: 'na' };
+  var at = S.runs[it.name + '|' + k] || [];
+  if (at.length) { var r = at[at.length - 1]; return { date: d, key: k, status: r.status === 'ok' ? 'ok' : 'err', step: r.step, message: r.message, retried: r.status === 'ok' && at.some(function (a) { return a.status !== 'ok'; }), attempts: at }; }
+  var first = firstDay(S, it);
+  return first && k > first && it.due(d) ? { date: d, key: k, status: 'missing' } : { date: d, key: k, status: 'na' };
+}
+function getRun(S, it, d) {
+  var r = runOf(S, it, d);
+  return (r.status === 'err' || r.status === 'missing') && fixedOf(it.name, r.key) ? Object.assign({}, r, { orig: r.status, status: 'ok', retried: true, manual: true }) : r;
+}
+function lastDays() { var a = []; for (var i = 0; i < 31; i++) a.push(shift(TODAY, -(30 - i))); return a; }
+
+function renderInc() {
+  var S = SOURCES[src], pages = Math.max(1, Math.ceil(incAll.length / INC_N));
+  incPage = Math.min(Math.max(incPage, 0), pages - 1);
+  document.getElementById('incidents').innerHTML = '<tr><th>Jour</th><th>' + S.unit + '</th><th>Statut</th><th>' + S.stepLabel + '</th></tr>' +
+    incAll.slice(incPage * INC_N, incPage * INC_N + INC_N).map(function (i) {
+      return '<tr class="clk" data-ex="' + esc(i.it.name) + '" data-day="' + i.r.key + '"><td>' + fr(i.day) + (i.time ? ' ' + i.time : '') + '</td><td>' + inlineName(i.it.name) + '</td><td><span class="badge ' + i.status + '">' + SYMBOL[i.status] + ' ' + LABEL[i.status] + '</span>' + (i.resolved ? ' résolu' : '') + '</td><td>' + (esc(i.step) || '—') + '</td></tr>';
+    }).join('');
+  document.getElementById('incnav').innerHTML = incAll.length > INC_N ? '<button class="navbtn" data-ip="-1"' + (incPage === 0 ? ' disabled' : '') + '>◀</button><span>' + (incPage + 1) + ' / ' + pages + '</span><button class="navbtn" data-ip="1"' + (incPage >= pages - 1 ? ' disabled' : '') + '>▶</button>' : '';
+}
+function render() {
+  var S = SOURCES[src], dash = tab === 'aws' || tab === 'sf';
+  document.getElementById('sub').textContent = 'Situation au ' + fr(TODAY) + ' · données fictives';
+  var days = lastDays();
+  var labels = { aws: 'AWS', sf: 'Snowflake' };
+  document.getElementById('tabs').innerHTML = ['aws', 'sf'].map(function (key) {
+    var s = SOURCES[key], bad = s.items.filter(function (it) { var due = days.map(function (d) { return getRun(s, it, d); }).filter(function (r) { return r.status !== 'na'; }); var l = due[due.length - 1]; return l && l.status !== 'ok'; }).length;
+    return '<button class="tab" role="tab" data-src="' + key + '" aria-selected="' + (tab === key) + '">' + labels[key] + ' <span class="n badge ' + (bad ? 'err' : 'ok') + '">' + (bad ? bad + ' KO' : 'OK') + '</span></button>';
+  }).join('') + [['journal', 'Journal incident'], ['versions', 'Versions'], ['guide', 'Fonctionnement']].map(function (t) { return '<button class="tab" role="tab" data-src="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('');
+  document.getElementById('dash-parts').hidden = !dash;
+  document.getElementById('other').hidden = dash;
+  if (!dash) { renderOther(); return; }
+  var okTime = function (r) { var a = r.attempts && r.attempts.slice().reverse().filter(function (x) { return x.status === 'ok'; })[0]; return a ? frTs(a.time) : fr(r.date); };
+  document.getElementById('cards').innerHTML = '<table class="tight"><tr><th></th><th>Tâche</th><th>' + S.typeCol + '</th><th>Planification</th><th>Dernier succès</th></tr>' + S.items.map(function (it) {
+    var due = days.map(function (d) { return getRun(S, it, d); }).filter(function (r) { return r.status !== 'na'; }), last = due[due.length - 1], lastOk = due.slice().reverse().filter(function (r) { return r.status === 'ok'; })[0], p = nm(it.name);
+    return '<tr><td><i class="dot ' + (last ? last.status : 'na') + '" title="' + (last ? LABEL[last.status] : LABEL.na) + '"></i></td><td class="tn">' + esc(p.task) + '</td><td class="path">' + esc(p.path || (src === 'aws' ? 'Glue' : '')) + '</td><td class="path">' + esc(it.plan) + '</td><td>' + (lastOk ? okTime(lastOk) : '—') + '</td></tr>';
+  }).join('') + '</table>';
+  incAll = [];
+  S.items.forEach(function (it) { days.forEach(function (d) {
+    var r = getRun(S, it, d);
+    if (r.status === 'missing' || r.orig === 'missing') incAll.push({ it: it, r: r, day: d, time: '', status: 'missing', step: '', resolved: r.orig === 'missing' });
+    else (r.attempts || []).filter(function (a) { return a.status !== 'ok'; }).forEach(function (a) { incAll.push({ it: it, r: r, day: d, time: (a.time || '').slice(11, 16), status: 'err', step: a.step, resolved: r.status === 'ok' || fixedOf(it.name, r.key) }); });
+  }); });
+  incAll.sort(function (a, b) { return b.day - a.day || b.time.localeCompare(a.time); });
+  renderInc();
+  var nDays = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 0).getDate(), vd = [];
+  for (var i = 0; i < nDays; i++) vd.push(new Date(viewMonth.getFullYear(), viewMonth.getMonth(), i + 1));
+  var grid = document.getElementById('grid'); grid.style.setProperty('--n', nDays);
+  var mark = function (i) { return ymd(vd[i]) === ymd(TODAY) ? ' today' : ''; };
+  var h = '<div></div>' + vd.map(function (d, i) { return '<div class="hd' + ([0, 6].indexOf(d.getDay()) >= 0 ? ' we' : '') + mark(i) + '">' + d.toLocaleDateString('fr-FR', { weekday: 'narrow' }) + '<br>' + pad(d.getDate()) + '</div>'; }).join('');
+  S.items.forEach(function (it) {
+    h += '<div class="name">' + esc(nm(it.name).task) + '</div>' + vd.map(function (d, i) {
+      var r = getRun(S, it, d), an = annOf(it.name, ymd(d)), note = an.resolved ? ' fixed' : (an.comments && an.comments.length ? ' noted' : '');
+      return '<button class="cell ' + r.status + (r.retried ? ' retried' : '') + note + mark(i) + '" data-ex="' + esc(it.name) + '" data-day="' + ymd(d) + '" title="' + fr(d) + ' : ' + LABEL[r.status] + '">' + SYMBOL[r.status] + '</button>';
+    }).join('');
+  });
+  grid.innerHTML = h;
+  var ml = viewMonth.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  document.getElementById('range').textContent = ml.charAt(0).toUpperCase() + ml.slice(1);
+  var firstMonth = shift(TODAY, -DAYS_BACK);
+  document.getElementById('prev').disabled = viewMonth.getFullYear() * 12 + viewMonth.getMonth() <= firstMonth.getFullYear() * 12 + firstMonth.getMonth();
+  document.getElementById('next').disabled = viewMonth.getFullYear() * 12 + viewMonth.getMonth() >= TODAY.getFullYear() * 12 + TODAY.getMonth();
+  var keep = selected && SOURCES[src].items.some(function (x) { return x.name === selected.name; }) ? selected : null;
+  if (keep) showDetail(keep.name, keep.day); else if (incAll.length) showDetail(incAll[0].it.name, incAll[0].r.key); else document.getElementById('detail').innerHTML = '<p class="sub">Aucun incident sur la période.</p>';
+}
+function showDetail(name, day) {
+  var S = SOURCES[src], it = S.items.filter(function (x) { return x.name === name; })[0], r = getRun(S, it, parseYmd(day));
+  selected = { name: name, day: day };
+  document.querySelectorAll('.cell.sel').forEach(function (c) { c.classList.remove('sel'); });
+  var b = [].slice.call(document.querySelectorAll('.cell[data-ex]')).filter(function (c) { return c.dataset.ex === name && c.dataset.day === day; })[0]; if (b) b.classList.add('sel');
+  var rows = '<dt>' + S.unit + '</dt><dd>' + nameHtml(it.name) + '</dd><dt>Dernière exécution</dt><dd>' + (r.attempts ? frTs(r.attempts[r.attempts.length - 1].time) : fr(r.date)) + '</dd><dt>Statut</dt><dd><span class="badge ' + r.status + '">' + SYMBOL[r.status] + ' ' + LABEL[r.status] + '</span></dd>';
+  if (r.attempts && (r.attempts.length > 1 || r.manual)) rows += '<dt>Tentatives</dt><dd>' + r.attempts.map(function (a) { return '<div>' + a.time.slice(11, 16) + ' · <span class="badge ' + (a.status === 'ok' ? 'ok' : 'err') + '">' + (a.status === 'ok' ? '✓ Réussie' : '✕ Échec') + '</span>' + (a.status === 'ok' ? '' : ' ' + esc(a.step) + ' : ' + esc(a.message)) + '</div>'; }).join('') + '</dd>';
+  if (r.manual) rows += '<dt>Constat</dt><dd>Marquée comme résolue manuellement (statut d\'origine : ' + LABEL[r.orig] + ')</dd>';
+  else if (r.status === 'ok') rows += S.fields(r);
+  if (r.status === 'err') rows += '<dt>' + S.stepLabel + '</dt><dd>' + esc(r.step) + '</dd><dt>Message</dt><dd><pre>' + esc(r.message) + '</pre></dd>';
+  if (r.status === 'missing') rows += '<dt>Constat</dt><dd>' + S.noRun + '</dd>';
+  if (r.status === 'na') rows += '<dt>Constat</dt><dd>Aucune exécution prévue ce jour-là.</dd>';
+  if (r.status !== 'na') {
+    var an = annOf(name, day), cm = an.comments || [];
+    rows += '<dt>Commentaires</dt><dd class="ann">' + cm.map(function (c) { return '<div class="c"><b>' + esc(c.who) + '</b> · ' + esc(c.at) + ' : ' + esc(c.text) + '</div>'; }).join('') +
+      (an.resolved ? '<div class="c"><span class="badge ok">✓ Résolu</span> ' + esc(an.resolved.who) + ' · ' + esc(an.resolved.at) + '</div>' : '') +
+      '<textarea id="ann-text" placeholder="Ajouter un commentaire…"></textarea><div class="row"><select id="ann-who">' + AUTEURS.map(function (a) { return '<option>' + a + '</option>'; }).join('') + '</select><button class="navbtn" id="ann-add">Commenter</button><button class="navbtn" id="ann-fix">' + (an.resolved ? 'Rouvrir' : 'Marquer comme résolu') + '</button></div></dd>';
+  }
+  document.getElementById('detail').innerHTML = '<dl>' + rows + '</dl>';
+}
+var JOURNAL = [
+  { off: 31, env: 'AWS', titre: 'Quota de stockage atteint', impact: 'Écriture impossible pendant 1 h', action: 'Quota augmenté' },
+  { off: 17, env: 'SF', titre: 'Entrepôt suspendu par le moniteur de ressources', impact: 'Une task n\'a pas tourné', action: 'Seuil du moniteur relevé' },
+  { off: 8, env: 'AWS', titre: 'Maintenance de la base source', impact: 'Aucune donnée entre 00:00 et 03:00', action: 'Rattrapage manuel' }
+];
+var VERSIONS = [['1.0.0', 'Première insertion', 'Toutes les tables'], ['1.0.1', 'Ajout de la table table_a', 'table_a'], ['1.0.2', 'Ajout des tables table_b et table_c', 'table_b, table_c'], ['1.0.3', 'Rattrapage des données de deux jours', 'Toutes les tables']];
+function renderOther() {
+  var o = document.getElementById('other'), h = '';
+  if (tab === 'journal') {
+    h = '<p>ENV : ' + ['Tous', 'AWS', 'SF'].map(function (e) { return '<button class="navbtn" data-env="' + e + '"' + (e === jEnv ? ' disabled' : '') + '>' + e + '</button>'; }).join(' ') + '</p><div class="fit"><table class="tight wrap"><tr><th>Date</th><th>Env</th><th>Titre</th><th>Impact</th><th>Action menée</th></tr>' +
+      JOURNAL.filter(function (j) { return jEnv === 'Tous' || j.env === jEnv; }).map(function (j) { return '<tr><td>' + fr(shift(TODAY, -j.off)) + '</td><td>' + j.env + '</td><td>' + esc(j.titre) + '</td><td>' + esc(j.impact) + '</td><td>' + esc(j.action) + '</td></tr>'; }).join('') + '</table></div>';
+  } else if (tab === 'versions') {
+    h = '<div class="fit"><table class="tight wrap"><tr><th>Version</th><th>Changements</th><th>Tables concernées</th></tr>' + VERSIONS.map(function (v) { return '<tr><td><b>' + v[0] + '</b></td><td>' + esc(v[1]) + '</td><td>' + esc(v[2]) + '</td></tr>'; }).join('') + '</table></div>';
+  } else {
+    var st = [['00:00 UTC', 'aw', 'Job Glue', 'extract_daily'], ['03:00 UTC', 'aw', 'Job Glue', 'extract_ids_daily'], ['06:30', 'sf', 'Tâches Snowflake', 'chargement, extractions, suppressions'], ['08:00', 'sf', 'Contrôle', 'mail si échec'], ['08:30', 'sf', 'Export', 'état des tasks vers S3'], ['08:50', 'aw', 'Lambda', 'mise à jour de la page']];
+    h = '<h2>Workflow (heure de Paris, Glue en UTC)</h2><div class="panel"><div class="tl">' + st.map(function (s) { return '<span class="tm">' + s[0] + '</span><span class="dc"><i class="dt ' + s[1] + '"></i><i class="ln"></i></span><div class="gb ' + s[1] + '"><b>' + s[2] + '</b><small>' + s[3] + '</small></div>'; }).join('') + '</div></div>';
+  }
+  o.innerHTML = h;
+}
+document.addEventListener('click', function (ev) {
+  var t = ev.target.closest('[data-src],[data-ex],[data-ip],[data-env],#prev,#next,#ann-add,#ann-fix');
+  if (!t) return;
+  if (t.dataset.src) { tab = t.dataset.src; if (tab === 'aws' || tab === 'sf') { src = tab; selected = null; incPage = 0; } render(); return; }
+  if (t.dataset.env) { jEnv = t.dataset.env; render(); return; }
+  if (t.dataset.ip) { incPage += +t.dataset.ip; renderInc(); return; }
+  if (t.id === 'prev') { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1); render(); return; }
+  if (t.id === 'next') { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1); render(); return; }
+  if (t.id === 'ann-add' || t.id === 'ann-fix') {
+    var key = selected.name + '|' + selected.day, an = ANN[key] = ANN[key] || { comments: [], resolved: null }, who = document.getElementById('ann-who').value, at = fr(NOW) + ' ' + pad(NOW.getHours()) + ':' + pad(NOW.getMinutes());
+    if (t.id === 'ann-add') { var tx = document.getElementById('ann-text').value.trim(); if (!tx) return; an.comments.push({ who: who, at: at, text: tx }); }
+    else an.resolved = an.resolved ? null : { who: who, at: at };
+    render(); return;
+  }
+  if (t.dataset.ex) { var d = parseYmd(t.dataset.day); if (t.classList.contains('cell')) { var S = SOURCES[src], it = S.items.filter(function (x) { return x.name === t.dataset.ex; })[0]; if (getRun(S, it, d).status === 'na') return; } showDetail(t.dataset.ex, t.dataset.day); }
+});
+render();
+})();
+</script>
+</body>
+</html>
