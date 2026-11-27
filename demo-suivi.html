@@ -125,7 +125,7 @@ var errors=[
  res:"hub_contrat_fk | hub_beneficiaire_fk\n1042           | 88\n1077           | 91\n\nAttendu : aucune ligne.",
  hist:[H('2026-03-31','—','Ouvert',A2),H('2026-04-03','Ouvert','En dev',DE),H('2026-04-10','En dev','En test',DE)],
  com:[{w:DE,d:'2026-04-10',t:'Correction en test. Pouvez-vous relancer votre requête et mettre OK ou KO ?'}]},
-{id:'ERR-005',type:'model',titre:'Un contrat de hub_contrat est absent de la source',statut:'En analyse',metier:'KO',vd:'0.1.2',vc:'',ouv:'2026-04-02',clo:'',impact:'Un contrat compté en trop',produit:'Produit C',by:A1,
+{id:'ERR-005',type:'model',titre:'Un contrat de hub_contrat est absent de la source',statut:'En analyse',metier:'',vd:'0.1.2',vc:'',ouv:'2026-04-02',clo:'',impact:'Un contrat compté en trop',produit:'Produit C',by:A1,
  desc:'Le contrat CTR-0555 existe dans le modèle mais pas dans la table source du jour.',
  code:"SELECT h.numero_contrat\nFROM hub_contrat h\nLEFT JOIN src_contrat s ON s.numero_contrat = h.numero_contrat\nWHERE s.numero_contrat IS NULL;",
  res:"numero_contrat\nCTR-0555\n\nAttendu : aucune ligne.",
