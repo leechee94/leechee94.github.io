@@ -4,7 +4,7 @@ title: Rendre un agent IA fiable sur un SI legacy
 
 # Rendre un agent IA fiable sur un SI legacy
 
-Je suis Data Engineer dans un groupe d'assurance. Notre SI compte plus de 1 000 tables et beaucoup de règles métier ne sont écrites nulle part. J'utilise Claude Code pour écrire mes requêtes SQL, mes procédures et mes scripts.
+Je suis Data Engineer dans un groupe d'assurance. Notre SI compte plus de 1 000 tables et il n'y a aucunes règles métier écrites nulle part. J'ai donc rédigé ces règles avec Claude dans un répertoire commun.
 
 **Sommaire**
 
@@ -19,7 +19,8 @@ Je suis Data Engineer dans un groupe d'assurance. Notre SI compte plus de 1 000 
 <a id="probleme"></a>
 ## 1. Problème
 
-Le SQL que l'agent produit tourne presque toujours, mais le résultat est souvent faux sans que rien ne le montre. Pour compter les contrats actifs, par exemple, il faut savoir que :
+Le résultat d'une requête générée par l'IA est souvent faux sans que rien ne le montre. 
+Pour compter les contrats actifs, par exemple, il faut savoir que :
 
 - une ligne peut exister en plusieurs versions, et il faut prendre la bonne ;
 - des contrats de test traînent au milieu des vrais ;
@@ -34,7 +35,7 @@ Rien de ça n'est dans le schéma. L'agent ne peut pas le deviner, donc il compt
 <a id="base-de-connaissance"></a>
 ### 2.1 Base de connaissance
 
-Environ 70 documents. On y trouve les règles de calcul du solde, de la prime et du portefeuille, la façon de choisir la bonne version d'une ligne, les contrats de test à exclure, les incohérences connues de la source et les procédures d'exploitation. Une bonne partie n'existait que dans ma tête.
+Il y a environ 70 documents. On y trouve les règles de calcul du solde, de la prime et du portefeuille, la façon de choisir la bonne version d'une ligne, les contrats de test à exclure, les incohérences connues de la source et les procédures d'exploitation. Une bonne partie n'existait que dans ma tête.
 
 Structure :
 
@@ -79,14 +80,6 @@ wiki/
     └── recouvrement/
 ```
 
-À chaque session, l'agent lit d'abord `index.md`, puis les trois règles de base qu'il indique :
-
-1. `source/historisation.md` : sens des dates d'historique de la source ;
-2. `regles/version_valide.md` : comment garder la bonne version d'une ligne ;
-3. `source/schema.md` : tables, colonnes et liens, à vérifier au lieu de deviner.
-
-Le reste est lu selon la question.
-
 <a id="regles-de-travail"></a>
 ### 2.2 Règles de travail
 
@@ -109,11 +102,9 @@ L'agent n'a pas accès à la base. Il écrit, j'exécute et je vérifie.
 
 | Travail | Avant | Avec le harness |
 |---|---|---|
-| Tâche déjà faite une fois | 1 à 2 heures | quelques minutes |
-| Travail nouveau | quelques heures à quelques jours | moins d'une journée |
+| Tâche récurrente | 1 à 2 heures | quelques minutes |
+| Nouveau travail | quelques heures à quelques jours | moins d'une journée |
 | Supervision : contrôles quotidiens, alertes mail, tableau de bord | quelques jours | moins d'une demi-journée |
-
-Estimations sur sept semaines d'usage.
 
 Le meilleur exemple reste les encaissements. J'ai décrit les règles de calcul pour un produit. Pour le produit suivant, l'agent a repris la même logique presque sans effort et les montants concordaient en grande partie.
 
@@ -130,4 +121,3 @@ Sur l'ensemble de ces différences, moins de 0,2 % venaient d'une erreur de mon 
 - Quand il tourne en rond sur un problème, c'est rarement le code. En général il manque une règle métier que personne n'a encore tranchée.
 - Dès qu'il a le droit d'exécuter, une erreur devient un fait accompli. J'ai eu un incident de suppression de fichiers. C'est pour ça qu'il ne touche pas à la base.
 
-Ce harness m'a demandé du temps et il faut l'entretenir. Sans lui, l'outil me ferait gagner beaucoup moins.
