@@ -4,7 +4,7 @@ title: Un tableau de bord serverless pour surveiller un pipeline
 
 # Un tableau de bord serverless pour surveiller un pipeline
 
-Chaque jour, je dois vérifier des jobs AWS Glue, des tasks Snowflake, des extractions et des contrôles. Pour tout voir au même endroit, j'ai construit un tableau de bord avec AWS Lambda et S3, sans serveur à maintenir.
+Pour surveiller le pipeline, il fallait regarder à plusieurs endroits : les jobs dans AWS, les tasks dans Snowflake, chacun avec son interface. J'ai construit une page unique, avec AWS Lambda et S3 et sans serveur à maintenir. Elle réunit ce dont un data engineer a besoin pour chaque plateforme : le statut de chaque job et de chaque task, le journal des incidents, les versions et le fonctionnement du pipeline. Les statuts se mettent à jour chaque matin, le journal des incidents et les versions à chaque push Git.
 
 Voici une reproduction avec des données fictives. Les cases du calendrier sont cliquables, et on peut commenter un incident ou le marquer comme résolu.
 
@@ -20,10 +20,10 @@ Voici une reproduction avec des données fictives. Les cases du calendrier sont 
 <a id="objectif"></a>
 ## 1. Objectif
 
-- un lien et un mot de passe partagé ;
-- le statut jour par jour des jobs Glue et des tasks Snowflake ;
+- le statut jour par jour des jobs Glue et des tasks Snowflake, au même endroit ;
+- pour chaque plateforme, le journal des incidents, les versions et la description du fonctionnement ;
 - aucune dépendance à la messagerie ;
-- une mise à jour automatique chaque matin.
+- des mises à jour automatiques : les statuts chaque matin, le journal des incidents et les versions à chaque push Git.
 
 <a id="architecture"></a>
 ## 2. Architecture

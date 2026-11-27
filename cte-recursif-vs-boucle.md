@@ -1,8 +1,8 @@
 ---
-title: Calculer une profondeur sur plus d'un milliard de lignes
+title: Optimiser le calcul d'une profondeur sur plus d'un milliard de lignes
 ---
 
-# Calculer une profondeur sur plus d'un milliard de lignes
+# Optimiser le calcul d'une profondeur sur plus d'un milliard de lignes
 
 Une procédure de mon pipeline calculait la profondeur de chaque ligne d'une table de plus d'un milliard de lignes dans une hiérarchie. Elle utilisait un CTE récursif. Je l'ai remplacée par une boucle.
 

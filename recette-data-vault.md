@@ -1,10 +1,12 @@
 ---
-title: Un tableau de bord partagé entre data analysts et data engineers
+title: Une plateforme interactive de suivi des anomalies entre data analysts et data engineers
 ---
 
-# Un tableau de bord partagé entre data analysts et data engineers
+# Une plateforme interactive de suivi des anomalies entre data analysts et data engineers
 
-Pour valider la zone Argent, les data analysts testent le modèle avec leurs propres requêtes. Quand ils trouvent une anomalie, il faut savoir quelle requête la montre, qui la traite et dans quelle version elle est corrigée. J'ai construit un tableau de bord où les data analysts et les data engineers échangent directement.
+Pour valider la zone Argent, les data analysts testent le modèle avec leurs propres requêtes. Ils signalaient les anomalies dans Teams, souvent sans les éléments nécessaires pour les reproduire, et il était fastidieux de retrouver un échange plus tard. De mon côté, il n'y avait pas de document de suivi dédié : ce qui existait était dispersé entre Excel et OneNote.
+
+J'ai réuni tout cela dans une seule plateforme, où les data analysts et les data engineers échangent directement.
 
 Voici une reproduction avec des données fictives. Le bouton « Voir en tant que » permet de passer d'un rôle à l'autre.
 
